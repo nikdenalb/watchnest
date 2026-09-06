@@ -15,6 +15,49 @@ Versioning rules:
 - `MINOR`: product-level features or notable module additions.
 - `PATCH`: product-level fixes and maintenance releases.
 
+## [0.12.0] - 2026-09-06
+
+The viewer is an editable watch diary. Screen-time quota and dated plans are
+out of this MVP.
+
+### Included module versions
+
+| Module | Version |
+| --- | --- |
+| `root` | 0.4.1 |
+| `identity` | 0.1.0 |
+| `planner` | 0.3.0 |
+| `planner-app` | 0.11.0 |
+| `catalog` | 0.1.0 |
+| `cms` | 0.2.3 |
+| `frontend` | 0.8.0 |
+
+### Product scope
+
+- Everything in `0.11.0` that still applies (PostgreSQL-only runtime,
+  demonstration CMS accounts, public CMS demo login)
+- After login the viewer home is a monthly watch diary
+- `WatchEvent.watchedOn` may be past, today, or future; add, rename, and delete
+  stay on `/api/v1/watch-events`
+- At most 50 titles per owner and date (diary cap, not quota)
+- PlanToday, dated forward plan, `treatPlanAsWatched`, and weekday/weekend
+  episode limits are not shipped; see `BACKLOG.md`
+- Liquibase `009` drops planning tables and profile policy columns; those rows
+  are not converted into watch events
+- The `planner` jar still contains unused planning/quota types
+
+### Known limits
+
+- HTTP session may reset on restart (re-login required); data remains in PG
+- CMS sign-in uses an in-memory token; process restart logs CMS users out
+- Single-VM demo (no SLA, no managed ALB / Yandex Certificate Manager yet)
+- Local `bootRun` needs PostgreSQL; JVM `test` needs Docker
+- PATCH cannot move a watch to another date
+- Diary UI is a month of day lists, not a calendar grid
+- No viewer catalog UI; diary titles are not catalog ids
+- No CMS account registration, password-change, or user-management UI
+- CD deploys `dev` only
+
 ## [0.11.0] - 2026-09-01
 
 PostgreSQL is the only planner-app runtime; local JVM tests use Testcontainers.

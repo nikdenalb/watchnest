@@ -1,12 +1,12 @@
 # WatchNest
 
-WatchNest is a watch planner: what to watch next, when, and for how long —
+WatchNest is a personal watch diary: log what you watched, on any date —
 personal library first, smarter planning as it grows.
 
 ## Snapshot
 
-Early personal product: one person, one library, a daily episode quota, and a
-diary of watches. Not a family planner and not a production SaaS.
+Early personal product: one person, one library, and an editable diary of
+watches. Not a family planner and not a production SaaS.
 
 | | |
 | --- | --- |
@@ -21,9 +21,9 @@ diary of watches. Not a family planner and not a production SaaS.
 Проект служит инженерной практикой полного цикла: доменная модель, API,
 данные, CI и рабочий деплой. Фронтенд целиком собран вайбкодингом.
 
-WatchNest — органайзер просмотра видео. Это среда планирования будущих
-просмотров: история, планы, оценки, ограничения по времени и собственный
-каталог живут в приложении.
+WatchNest — органайзер просмотра видео. В текущем контуре живут история
+просмотров и собственный каталог. Планы, оценки и ограничения по времени —
+направление роста, не этот срез.
 Данные этого контура — потенциальный материал для агента при построении
 рекомендаций.
 
@@ -46,6 +46,7 @@ WatchNest — органайзер просмотра видео. Это сре�
 | `0.9.0` | Owned title catalog and closed `/cms/` editor |
 | `0.10.0` | Demonstration CMS accounts; public CMS demo login |
 | `0.11.0` | PostgreSQL-only API runtime; Docker required for JVM tests |
+| `0.12.0` | Viewer is an editable watch diary; quota and dated plans out of MVP |
 
 Patch cuts (`0.4.1`, `0.5.1`, `0.5.2`, `0.8.1`) are in `RELEASES.md`.
 
@@ -56,44 +57,34 @@ GitHub Actions, Docker Compose on one Yandex Cloud VM.
 
 ## Current state
 
-`0.11.0` drops the in-memory planner-app runtime. Local `bootRun` and
-`./gradlew dev` need native PostgreSQL; `./gradlew test` needs Docker
-(Testcontainers PostgreSQL 18). The public demo is unchanged.
+`0.12.0` cuts the viewer to an editable watch diary. PlanToday, dated forward
+plans, `treatPlanAsWatched`, and weekday/weekend episode limits are out of this
+MVP (`BACKLOG.md`). Local `bootRun` and `./gradlew dev` still need native
+PostgreSQL; `./gradlew test` still needs Docker (Testcontainers PostgreSQL 18).
 The owned title catalog and closed `/cms/` editor remain. Demonstration CMS
 accounts can sign in and read titles, but catalog writes are not saved. The public CMS demo login is `editor` / `cmsdemo1` (same
 idea as the viewer guest). CMS sign-in stays separate from the viewer;
 accounts are provisioned out of band (no CMS registration). The viewer guest
 `alice` cannot open the editor.
-Viewer PlanToday and archive still use free-text titles — they are not linked
-to catalog ids. The opt-in treat-planned-as-watched setting stays under the
-username in the session bar. Default stays PlanToday checkboxes; unchecked
-lines and missed forward are discarded on roll. When the setting is on, titles
-left on PlanToday and dated plans for missed days go to watch history when the
-day rolls — missed days archive only if that flag was already on at roll.
-Same-day titles still live on PlanToday until then. Forward-plan add starts
-tomorrow. Past diary days are still correctable behind gears. Login handles
-are canonical lowercase. The product is still browser auth, per-user
-libraries, durable PostgreSQL, and a public demo on a Yandex Cloud VM that
-updates from green `dev` CI — not a finished product.
+Diary titles are free text — they are not linked to catalog ids. After login
+the home is a monthly diary; today is a normal editable day; any `watchedOn`
+date can be added, renamed, or deleted. Login handles are canonical lowercase.
+The product is still browser auth, per-user libraries, durable PostgreSQL, and
+a public demo on a Yandex Cloud VM that updates from green `dev` CI — not a
+finished product.
 
 What works today:
 
 - Register / login (username + password) with HTTP session and CSRF
 - Isolated personal library per authenticated user
-- Weekday/weekend episode limits; quota counts PlanToday lines
-- PlanToday: plan and check titles for the working day (default)
-- Username menu: opt-in “treat planned titles as watched” and Log out (no
-  PlanToday checkboxes when the flag is on; Remove anything not watched)
-- Dated forward plan; week/month/year are display ranges, not a calendar grid
-- Watch history by day: browse past months as a diary; correct past days
-  behind gears (add, rename, delete); missed forward can archive on roll when
-  the Account setting is already on
+- Username menu: Log out
+- Monthly watch diary: browse any month; edit any day (add, rename, delete)
 - Closed catalog editor at `/cms/`: sign-in, search/list/create/edit/delete
   titles (`FILM`, `TV_SERIES`, `MINI_SERIES`, `TV_SHOW`). Demonstration
   accounts see the same controls; blocked writes show an alert and do not
   change the catalog
 - Public CMS demo on the Yandex VM: `editor` / `cmsdemo1`
-- Accounts, library, plans, and catalog rows survive backend and VM reboot on
+- Accounts, library, and catalog rows survive backend and VM reboot on
   PostgreSQL (CMS login does not; restart logs the editor out)
 - Local stack: `identity` + `planner` + `catalog` + Spring Boot API + viewer
   SPA + CMS SPA
@@ -135,7 +126,7 @@ Gradle as a thin orchestration module that still builds with npm/Vite.
 
 Product releases use SemVer in `RELEASES.md`. Each module keeps its own SemVer
 and changelog. The non-detachable root module uses `rootVersion`.
-`productVersion=0.11.0` (see `RELEASES.md`).
+`productVersion=0.12.0` (see `RELEASES.md`).
 
 ## Development
 
