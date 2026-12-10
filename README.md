@@ -1,24 +1,27 @@
 # WatchNest
 
+**Frozen** at product `0.12.0`. This repository is not in active development.
+There is no public site. The project builds and runs locally.
+
 WatchNest is a personal watch diary: log what you watched, on any date —
 personal library first, smarter planning as it grows.
 
 ## Snapshot
 
-Early personal product: one person, one library, and an editable diary of
-watches. Not a family planner and not a production SaaS.
+Early personal product, now frozen: one person, one library, and an editable
+diary of watches. Not a family planner and not a production SaaS.
 
 | | |
 | --- | --- |
-| Demo | [http://158.160.223.53](http://158.160.223.53) — HTTP, no custom domain, no SLA |
-| Guest | `alice` / `12345678` — shared **viewer** library; anyone can write to it. |
-| CMS | [http://158.160.223.53/cms/](http://158.160.223.53/cms/) — catalog editor; sign-in only, accounts provisioned out of band |
-| CMS demo | `editor` / `cmsdemo1` — shared **CMS** catalog editor; demonstration account, catalog writes are not saved. |
-| CD | Test environment: follows green `dev`, so it can be ahead of a product cut, or down. |
+| Status | **Frozen** at `0.12.0`. No further work in this repository. |
+| Run | Local build only. No public demo and no deploy from GitHub Actions. |
 
 ### Цель
 
-Проект служит инженерной практикой полного цикла: доменная модель, API,
+Репозиторий заморожен на продукте `0.12.0`. Публичного адреса нет:
+проект собирается и запускается локально.
+
+Проект служил инженерной практикой полного цикла: доменная модель, API,
 данные, CI и рабочий деплой. Фронтенд целиком собран вайбкодингом.
 
 WatchNest — органайзер просмотра видео. В текущем контуре живут история
@@ -52,28 +55,26 @@ Patch cuts (`0.4.1`, `0.5.1`, `0.5.2`, `0.8.1`) are in `RELEASES.md`.
 
 ### Stack
 
-Java 25, Spring Boot 3.5, React + Vite (Node 24), PostgreSQL 18, Gradle,
-GitHub Actions, Docker Compose on one Yandex Cloud VM.
+Java 25, Spring Boot 3.5, React + Vite (Node 24), PostgreSQL 18, Gradle.
+GitHub Actions does not run tests or deploy.
 
 ## Current state
 
-`0.12.0` cuts the viewer to an editable watch diary. PlanToday, dated forward
-plans, `treatPlanAsWatched`, and weekday/weekend episode limits are out of this
-MVP (`BACKLOG.md`). Local `bootRun` and `./gradlew dev` still need native
-PostgreSQL; `./gradlew test` still needs Docker (Testcontainers PostgreSQL 18).
-The owned title catalog and closed `/cms/` editor remain. Demonstration CMS
-accounts can sign in and read titles, but catalog writes are not saved. The public CMS demo login is `editor` / `cmsdemo1` (same
-idea as the viewer guest). CMS sign-in stays separate from the viewer;
-accounts are provisioned out of band (no CMS registration). The viewer guest
-`alice` cannot open the editor.
+The repository is frozen at `0.12.0`. The viewer is an editable watch diary.
+PlanToday, dated forward plans, `treatPlanAsWatched`, and weekday/weekend
+episode limits are out of this MVP (`BACKLOG.md`). Run it on this machine:
+`bootRun` and `./gradlew dev` need native PostgreSQL. GitHub Actions does not
+run the test suite or publish a demo.
+The owned title catalog and closed `/cms/` editor remain in the source tree.
+CMS sign-in stays separate from the viewer; accounts are provisioned out of
+band (no CMS registration).
 Diary titles are free text — they are not linked to catalog ids. After login
 the home is a monthly diary; today is a normal editable day; any `watchedOn`
 date can be added, renamed, or deleted. Login handles are canonical lowercase.
-The product is still browser auth, per-user libraries, durable PostgreSQL, and
-a public demo on a Yandex Cloud VM that updates from green `dev` CI — not a
-finished product.
+The last cut is browser auth, per-user libraries, and durable PostgreSQL on a
+local machine.
 
-What works today:
+What the local build contains:
 
 - Register / login (username + password) with HTTP session and CSRF
 - Isolated personal library per authenticated user
@@ -83,24 +84,17 @@ What works today:
   titles (`FILM`, `TV_SERIES`, `MINI_SERIES`, `TV_SHOW`). Demonstration
   accounts see the same controls; blocked writes show an alert and do not
   change the catalog
-- Public CMS demo on the Yandex VM: `editor` / `cmsdemo1`
-- Accounts, library, and catalog rows survive backend and VM reboot on
-  PostgreSQL (CMS login does not; restart logs the editor out)
+- Accounts, library, and catalog rows stay in local PostgreSQL (CMS login does
+  not survive a process restart)
 - Local stack: `identity` + `planner` + `catalog` + Spring Boot API + viewer
   SPA + CMS SPA
-- Demo stack: Docker Compose under `deploy/` (Postgres, API, nginx) on a Yandex
-  Cloud VM ([http://158.160.223.53](http://158.160.223.53), CMS at
-  [http://158.160.223.53/cms/](http://158.160.223.53/cms/)); CD test environment
-  on green `dev`, so it can be ahead of `RELEASES.md` or down
-- CI on `dev` and pull requests; a green push to `dev` publishes private GHCR
-  images and deploys that SHA to the demo VM. Fast-forward of `main` does not
-  re-run the suite.
 
 Some deferred ideas are in `BACKLOG.md`; that list is not a full plan.
 
 ## Plan
 
-Build toward a planner that combines:
+Not in progress. This repository is frozen. The last written direction was a
+planner that combines:
 
 - **Planning and screen-time control** — quotas, remaining time, and schedules
   that respect limits instead of endless browse-and-play.
@@ -142,10 +136,8 @@ Or via Gradle wrapper / Unix script — see `ROOT_README.md`.
 
 `dev` starts `planner-app` on port `8080` with profile `persistent` (loads
 ignored `.env.planner-app` via `scripts/dev.*`), waits for `GET /actuator/health`,
-then starts Vite on `5173`. Requires local native PostgreSQL — see `RELEASES.md`
-and `ROOT_README.md`.
-
-Demo packaging: [`deploy/README.md`](deploy/README.md).
+then starts Vite on `5173`. Requires local native PostgreSQL — see
+`ROOT_README.md`.
 
 - UI: http://localhost:5173
 - CMS (second terminal `:cms:npmDev`): http://localhost:5174/cms/
