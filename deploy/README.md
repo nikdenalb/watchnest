@@ -1,5 +1,8 @@
 # Demo deploy (Docker Compose)
 
+**Frozen.** This repository does not deploy. The workflow no longer publishes
+images or SSHs to a host. The notes below are the last packaging layout.
+
 Docker Compose stack for a public demo on a Yandex Cloud VM:
 Postgres 18, `planner-app`, and nginx (viewer SPA, CMS SPA, reverse proxy).
 
@@ -42,7 +45,8 @@ to `/api/v1`). `/cms` redirects to `/cms/`. Responses include
 
 ## CI images (GHCR)
 
-Pushes to `dev` that pass `CI / full test suite` publish:
+Inactive. A push to `dev` does not publish images or deploy. The last pipeline
+published:
 
 - `ghcr.io/nikdenalb/watchnest-app:<git-sha>`
 - `ghcr.io/nikdenalb/watchnest-web:<git-sha>`

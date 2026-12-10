@@ -1,204 +1,23 @@
 name: WatchNest pipeline
 
+# Frozen at product 0.12.0. Push and pull_request do not run this workflow.
+# Tests, GHCR publish, and demo deploy stay off: the demo host is not a
+# WatchNest server anymore. Manual dispatch only records that the pipeline
+# is frozen; it does not test or deploy.
+
 on:
-  pull_request:
-    branches: [dev, main]
-  push:
-    # FF `main` from `dev` is the same SHA; do not re-run the suite there.
-    branches: [dev]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  quality_gate:
-    name: CI / full test suite
+  frozen:
+    name: Frozen — tests and deploy are disabled
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: gradle
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            cms/package-lock.json
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
-
-      - name: Run JVM tests
-        run: ./gradlew test --no-daemon
-
-      - name: Run frontend unit tests
-        working-directory: frontend
+      - name: Report freeze
         run: |
-          npm ci
-          npm test
-
-      - name: Run frontend production build
-        working-directory: frontend
-        run: npm run build
-
-      - name: Run CMS unit tests
-        working-directory: cms
-        run: |
-          npm ci
-          npm test
-
-      - name: Run CMS production build
-        working-directory: cms
-        run: npm run build
-
-  publish_images:
-    name: Publish GHCR images
-    needs: quality_gate
-    if: >
-      github.repository == 'nikdenalb/watchnest' &&
-      github.ref == 'refs/heads/dev' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: write
-    env:
-      REGISTRY: ghcr.io
-      APP_IMAGE: ghcr.io/nikdenalb/watchnest-app
-      WEB_IMAGE: ghcr.io/nikdenalb/watchnest-web
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push app image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: deploy/Dockerfile.app
-          platforms: linux/amd64
-          push: true
-          tags: ${{ env.APP_IMAGE }}:${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/nikdenalb/watchnest
-            org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=watchnest-app
-          cache-to: type=gha,mode=max,scope=watchnest-app
-
-      - name: Build and push web image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: deploy/Dockerfile.web
-          platforms: linux/amd64
-          push: true
-          tags: ${{ env.WEB_IMAGE }}:${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/nikdenalb/watchnest
-            org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=watchnest-web
-          cache-to: type=gha,mode=max,scope=watchnest-web
-
-  deploy_demo:
-    name: Deploy demo VM
-    needs: publish_images
-    if: >
-      github.repository == 'nikdenalb/watchnest' &&
-      github.ref == 'refs/heads/dev' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment: demo
-    permissions:
-      contents: read
-    concurrency:
-      group: watchnest-demo-deploy
-      cancel-in-progress: false
-    steps:
-      - name: Write SSH key and known_hosts
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/deploy_key"
-          chmod 600 "$HOME/.ssh/deploy_key"
-          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
-          chmod 644 "$HOME/.ssh/known_hosts"
-
-      - name: Deploy over SSH
-        env:
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
-          DEPLOY_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          echo "$DEPLOY_SHA" | grep -Eq '^[0-9a-f]{40}$'
-          echo "$DEPLOY_PATH" | grep -Eq '^/home/ubuntu/watchnest$'
-          echo "$DEPLOY_HOST" | grep -Eq '^[0-9.]+$'
-          echo "$DEPLOY_USER" | grep -Eq '^ubuntu$'
-          ssh -i "$HOME/.ssh/deploy_key" \
-            -o BatchMode=yes \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            -o ConnectTimeout=15 \
-            "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            bash -s -- "$DEPLOY_PATH" "$DEPLOY_SHA" <<'REMOTE'
-          set -Eeuo pipefail
-          deploy_path="$1"
-          deploy_sha="$2"
-          echo "$deploy_sha" | grep -Eq '^[0-9a-f]{40}$'
-          cd "$deploy_path"
-          test -f .env.demo
-          test -r .env.demo
-          chmod 600 .env.demo
-          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-            echo "tracked files dirty; refusing to deploy" >&2
-            git status --porcelain --untracked-files=no >&2
-            exit 1
-          fi
-          GIT_TERMINAL_PROMPT=0 git fetch --prune origin +refs/heads/dev:refs/remotes/origin/dev
-          remote_sha="$(git rev-parse --verify refs/remotes/origin/dev)"
-          if [ "$remote_sha" != "$deploy_sha" ]; then
-            echo "stale deploy: origin/dev=$remote_sha wanted=$deploy_sha" >&2
-            exit 0
-          fi
-          git rev-parse --verify "${deploy_sha}^{commit}" >/dev/null
-          git checkout --detach "$deploy_sha"
-          bash deploy/deploy-demo.sh "$deploy_sha"
-          REMOTE
-
-      - name: Remove SSH key
-        if: always()
-        run: rm -f "$HOME/.ssh/deploy_key"
+          echo "WatchNest is frozen at product 0.12.0."
+          echo "JVM tests, frontend tests, CMS tests, image publish, and demo deploy do not run."

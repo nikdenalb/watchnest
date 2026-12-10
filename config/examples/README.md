@@ -1,5 +1,7 @@
 # Configuration Examples
 
+**Frozen** with WatchNest at product `0.12.0`. These files stay placeholders.
+
 Use this directory for safe configuration templates.
 
 Example files may define required variable names, defaults that are safe to

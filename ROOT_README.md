@@ -1,5 +1,8 @@
 # root
 
+**Frozen** with the product at `0.12.0`. GitHub Actions does not run tests
+or deploy. This file describes the infrastructure as it was at that cut.
+
 Non-detachable infrastructure module for the WatchNest monorepo.
 
 **Version:** `rootVersion` in `gradle.properties` (see `CHANGELOG.md`).
@@ -114,16 +117,20 @@ Module runtime notes: [`planner-app/README.md`](planner-app/README.md).
 
 ## Tests
 
+Automated tests are disabled. `.github/workflows/ci.yml` does not run on push
+or pull request, and a manual run does not execute Gradle or npm tests.
+
+The last suite, when this repository was active, was:
+
 ```bash
 ./gradlew test
 ```
 
-JVM `test` includes planner-app HTTP suites against ephemeral PostgreSQL 18 via
-Testcontainers, so Docker must be running. GitHub Actions on `dev` and pull
-requests run the same `./gradlew test`, then viewer and CMS unit tests and
+JVM `test` included planner-app HTTP suites against ephemeral PostgreSQL 18 via
+Testcontainers, so Docker had to be running. GitHub Actions on `dev` and pull
+requests ran the same `./gradlew test`, then viewer and CMS unit tests and
 production builds (`npm test` then `npm run build` in `frontend/` and in
 `cms/`) before image publishing.
-Fast-forward of `main` from a green `dev` SHA does not re-run the suite.
 
 ## Public deploy (Docker Compose)
 
@@ -138,8 +145,8 @@ cp config/examples/watchnest-demo.env.example .env.demo
 docker compose --env-file .env.demo -f deploy/compose.yaml up -d --build
 ```
 
-Details: [`deploy/README.md`](deploy/README.md). Pushes to `dev` that pass CI
-publish private `app`/`web` images to GHCR and deploy that SHA to the demo VM.
+Details: [`deploy/README.md`](deploy/README.md). Image publish and demo deploy
+from GitHub Actions are off.
 
 ## Scope
 
